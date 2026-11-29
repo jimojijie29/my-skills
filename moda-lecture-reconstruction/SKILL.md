@@ -5,7 +5,7 @@ description: 将莫大仙岳居的金融直播内容重构为专业HTML演示文
 
 > ## 移植说明 · PORTING NOTE
 >
-> 本技能已导入为项目级 skill（`.claude/skills/moda-lecture-reconstruction/`，样式参考文件位于 `references/`）。`KNOWLEDGE.md` 与样式参考文件均用相对路径引用，可直接使用。
+> 本技能已导入为项目级 skill（`.claude/skills/moda-lecture-reconstruction/`，样式参考文件位于 `references/`）。样式参考文件均用相对路径引用，可直接使用。`KNOWLEDGE.md`（讲师用语与已完成讲义清单）是作者本地维护的**可选**文件，不随本仓库提供；没有它时，下文涉及它的步骤直接跳过即可。
 >
 > **运行期数据位置（图片源、跨期检索索引）不能随技能打包，按本地环境指向（均已相对化，从项目根目录解析）：**
 > - 第0步扫描命令中的 `Picture` → 指向本项目根目录下的图片源文件夹
@@ -41,7 +41,7 @@ description: 将莫大仙岳居的金融直播内容重构为专业HTML演示文
 
 > 📐 **V3.0 默认模板**：写 HTML 前**先 Read `references/style-reference-V3.0.html`**，`<head>` 与文末 `<script>` 原样复制——纸面阅读栏 + 深蓝章节带 + 日/夜切换 + 左侧目录栏 + 封面 KPI 带 + 每章一句话结论。**不要**拿同系列上一期或其他旧讲义当模板（11-10 之前的都是 V2.0）。详见「📐 模板版本」。
 >
-> 📚 动手前同时读 `KNOWLEDGE.md`（已完成讲义列表的备注里有模板版本、作者署名等约定）。
+> 📚 若项目里有 `KNOWLEDGE.md`（**可选**，作者本地维护），动手前同时读它（已完成讲义列表的备注里有模板版本、作者署名等约定）；没有就跳过。
 
 > ⚠️ 禁止边写边用 StrReplace 追加内容，禁止分多次 Write 拼接 HTML。一次成型是效率和质量的保证。
 
@@ -124,7 +124,7 @@ python -c "import os, sys; sys.stdout.reconfigure(encoding='utf-8'); files = [f 
 
 **先 Read `references/style-reference-V3.0.html`**，原样复制其 `<head>`（主题脚本 + `<style>` + SVG 素材）与文末 `<script>`；正文按其结构写成 `<section class="slide">`，每个 slide 是一个完整思想单元，**直接引用第0步中真实的图片文件名**。
 
-> 用户说「不需要嵌入图片」时：跳过第0、0.5、3、4步与嵌入脚本，只输出 `_presentation.html` + `_notes.md`（第6步验收改为打开基础版）；说「不需要进入索引」时：不更新 `全局索引.md` 与 `KNOWLEDGE.md`。
+> 用户说「不需要嵌入图片」时：跳过第0、0.5、3、4步与嵌入脚本，只输出 `_presentation.html` + `_notes.md`（第6步验收改为打开基础版）；说「不需要进入索引」时：不更新 `全局索引.md` 与 `KNOWLEDGE.md`（如存在）。
 
 ### 第2.5步：生成 Markdown 笔记文件（**必须执行**）
 
@@ -207,7 +207,7 @@ HTML 写完后，**立即**用 `Write` 工具输出 `YYYY.MM.DD_类型_主题_no
 
 完成后同步更新：
 - `全局索引.md` — 追加本次讲义的关键词条目
-- `KNOWLEDGE.md` — 已完成讲义列表追加新行（图片列写明张数、嵌入率与 embedded 体积）
+- `KNOWLEDGE.md`（**可选**，有则更新）— 已完成讲义列表追加新行（图片列写明张数、嵌入率与 embedded 体积）
 
 ### 第6步：浏览器双端验收（**必须执行**）
 
@@ -598,5 +598,5 @@ REQUIRED_IMAGES = ["两市融资金额数据汇总-11.24.PNG", ...]   # 第0步�
 ## 扩展知识库
 
 重构讲义时，请同时参考：
-- **[KNOWLEDGE.md](KNOWLEDGE.md)** — 莫大投资哲学、习惯用语、个股黑话、已完成讲义列表
+- **`KNOWLEDGE.md`**（**可选**，本仓库不含，作者本地维护）— 莫大投资哲学、习惯用语、个股黑话、已完成讲义列表；没有也不影响流程
 - **[全局索引.md](全局索引.md)** — 所有讲义的关键词跨期索引，支持全文搜索定位
