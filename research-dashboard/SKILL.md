@@ -24,8 +24,8 @@ research-dashboard/
     ├── serenity-methodology.md       ← serenity 方法论 ASCII 友好版（注入 R6 prompt 用）
     ├── data-schema.md                ← 8 个数据数组完整字段定义 + 自检脚本
     ├── tencent-fields.md             ← 腾讯 88 字段速查 + dynPe 字段坑 + _fetch.py 完整代码
-    ├── css-themes.md                 ← 4 套黄金主题色 + 选色决策树 + 撞色规避
-    └── dashboard-skeleton.html       ← 47KB 完整骨架（HTML+CSS+渲染JS，已通过 node --check）
+    ├── css-themes.md                 ← 2.0 只换 --accent 的选色表（+ 旧版 4 套主题）
+    └── dashboard-skeleton.html       ← 骨架 2.0（HTML+CSS+渲染JS，数据驱动，已过渲染测试）
 ```
 
 **优先 Read references/ 而不是去翻 `Research Report/<其他主题>/` 下的样板看板**——所有可复用部分都已抽到这里。
@@ -49,7 +49,7 @@ research-dashboard/
 - `Research Report/机器人/机器人产业链投研看板.html` — 同 13 篇研报 → 45 家公司，紫橙主题（**Kimi 提炼版**，推荐工作流参考）
 - `Research Report/英伟达rubin/英伟达Rubin产业链投研看板.html` — 9 篇研报 → 59 家公司，绿色主题（含完整 7 个升级扩展 A-G）
 
-**实施前先 Read 一个参考看板作为模板**——HTML 骨架、CSS 变量、JS 渲染函数已经稳定，新看板只需替换 5-8 个数据数组（OVERVIEW / CHAIN / COMPANIES / TIMELINE / RISKS [+ SCORES / GENERATIONS / ELASTICITY / SCENARIOS]）和主题色。**含卡口下钻则参考 SST 2.0**。
+**实施前先 Read 一个参考看板作为模板**——HTML 骨架、CSS 变量、JS 渲染函数已经稳定，新看板只需替换数据数组（OVERVIEW / CHAIN / COMPANIES / TIMELINE / RISKS + CHAIN_META / RISK_META [+ SCORES / GENERATIONS / ELASTICITY / SCENARIOS]）和主题色。**渲染函数已完全数据驱动、不含任何主题文案**，所有标题和说明文字都走数据，不要改 render 函数。**含卡口下钻则参考 SST 2.0**。
 
 ---
 
@@ -112,9 +112,9 @@ cp "C:/Users/Administrator/.claude/skills/research-dashboard/references/prompts/
 | Agent | 输入文件 | 输出目标 |
 |---|---|---|
 | Agent A — 公司清单 | `03_标的画像.md` | COMPANIES 数组（按"环节×梯队"30-60 家，含代码/客户/看点/星级/**ROE 占位**） |
-| Agent B — 行业全景 | `01_成本结构.md` + `04_行业白皮书.md` | OVERVIEW + TIMELINE + RISKS（一句话定位/数字徽章/4 阶段/3 大逻辑/6 风险点） |
-| Agent C — 产业链分层 | `02_零部件深度.md` | CHAIN 数组（上中下游/各环节占比/国产化率/卡脖子环节） |
-| Agent D — serenity 卡口 | `05_卡口下钻.md` | SERENITY_TREE / DEEP_CHOKES / CHOKE_PURGE / CONFIDENCE / SERENITY_DEMUR（默认必需） |
+| Agent B — 行业全景 | `01_成本结构.md` + `04_行业白皮书.md` | OVERVIEW（含 stageTitle/bomLine/elasCols 等文案字段）+ TIMELINE + RISKS + RISK_META + ELASTICITY + SCENARIOS |
+| Agent C — 产业链分层 | `02_零部件深度.md` | CHAIN + CHAIN_META（国产化率三档）+ GENERATIONS（含 title/hlIndex）+ SEG_NAMES |
+| Agent D — serenity 卡口 | `05_卡口下钻.md` | SERENITY_HERO / SERENITY_TREE / SERENITY_QA / DEEP_CHOKES / CHOKE_PURGE / CONFIDENCE / SERENITY_DEMUR（默认必需） |
 
 每个 agent 给明确的输出格式（Markdown 表格/列表）和字数上限（500-800 字），避免回灌过多文本占用主 context。
 
@@ -170,7 +170,7 @@ cp "C:/Users/Administrator/.claude/skills/research-dashboard/references/dashboar
 
 # 2. 替换占位符 {{TOPIC}} {{SUB_TITLE}} {{SNAPSHOT_DATE}} {{N_SYNTHESIS}} {{N_COMPANIES}}
 # 3. 把生成好的数据数组直接覆盖文件里的 /* TODO */ 占位（OVERVIEW/CHAIN/COMPANIES 等）
-# 4. 调主题色：改 :root 的 --accent / --accent2 / --warm
+# 4. 调主题色：骨架 2.0 只改 :root 的 --accent
 ```
 
 **关键：一次写到位，不要分多步打补丁**
@@ -178,20 +178,20 @@ cp "C:/Users/Administrator/.claude/skills/research-dashboard/references/dashboar
 写一个 `_make.py`（或直接写到看板文件），**一次性**完成：
 1. 读 skeleton
 2. 替换 5 个占位符（TOPIC/SUB_TITLE/SNAPSHOT_DATE/N_SYNTHESIS/N_COMPANIES）
-3. **整体替换**每个 `const X = ...;` 为完整数据数组（OVERVIEW / CHAIN / COMPANIES / TIMELINE / RISKS / SCORES / GENERATIONS / ELASTICITY / SCENARIOS / SERENITY_TREE / DEEP_CHOKES / CHOKE_PURGE / CONFIDENCE / SERENITY_DEMUR / RACK_VALUE / SHIPMENT 等）
-4. 调主题色（改 `:root` 的 `--accent`/`--accent2`）
+3. **整体替换**每个 `const X = ...;` 为完整数据（OVERVIEW / CHAIN / CHAIN_META / COMPANIES / TIMELINE / RISKS / RISK_META / SCORES / GENERATIONS / ELASTICITY / SCENARIOS / SERENITY_HERO / SERENITY_TREE / SERENITY_QA / DEEP_CHOKES / CHOKE_PURGE / CONFIDENCE / SERENITY_DEMUR）。建议 agent 产出 JSON，`_make.py` 用 `json.dumps(ensure_ascii=False)` 注入（JSON 即合法 JS）；`const X = ...;` 可能跨行（如 OVERVIEW），正则要用 `re.M | re.S` 非贪婪匹配到行尾分号
+4. 调主题色（骨架 2.0 只改 `:root` 的 `--accent`）
 5. 拉行情（_fetch.py 单独跑）→ 拉 ROE（Tushare 单独跑）→ 数据合并到 COMPANIES → 写入 HTML
 
 **反模式（曾踩坑）**：基于"上次的看板"做 `replace` 打补丁加新字段。**replace 的 anchor 文案稍有不同（如 `负(亏损)` vs `负(亏损预期)`）就静默失败**——`const newVar = ...` 没注入，但模板里 `${newVar}` 已经写上 → `--check` 通过 → 浏览器打开渲染失败 Tab 空白。**正确做法：永远从 skeleton 重生成**，不在已生成看板上做增量 patch。
 
 **配套参考（必读）**：
-- **`references/data-schema.md`** —— 8 个数据数组（OVERVIEW/CHAIN/COMPANIES/TIMELINE/RISKS + SCORES/GENERATIONS/ELASTICITY/SCENARIOS）+ serenity 6 个数据结构（SERENITY_TREE/DEEP_CHOKES/CHOKE_PURGE 等）的**完整字段定义**与对齐自检脚本
-- **`references/css-themes.md`** —— 4 套黄金主题色（SST 蓝青 / 机器人紫橙 / Rubin 绿 / serenity 紫色叠加）+ 选色决策树 + 撞色规避规则
-- **`references/dashboard-skeleton.html`** —— 47KB 完整骨架（HTML+CSS+全部渲染 JS+所有事件绑定，已通过 `node --check`），数据数组占位待填
+- **`references/data-schema.md`** —— 数据数组（OVERVIEW/CHAIN/COMPANIES/TIMELINE/RISKS + CHAIN_META/RISK_META + SCORES/GENERATIONS/ELASTICITY/SCENARIOS）+ serenity 7 个数据结构（SERENITY_HERO/SERENITY_TREE/SERENITY_QA/DEEP_CHOKES 等）的**完整字段定义**与对齐自检脚本
+- **`references/css-themes.md`** —— 骨架 2.0 只换 `--accent` 的选色表与禁用色规则（旧版 4 套主题保留在后半部分，仅重建旧看板用）+ 撞色规避规则
+- **`references/dashboard-skeleton.html`** —— 骨架 2.0：中性底色 + `--accent` 主题色、暗 / 亮主题切换（记住选择）、结论先行的总览（估值温度分布 / 环节热度 / 近期催化由数据实时计算）、产业链价值量图谱（点环节看公司与卡口）、公司速查表格 + 详情 + 最多 4 家对比栏、时间轴"今天"分隔线、Ctrl K 全局搜索、`#tab` 链接直达、打印 / 导出 PDF 版式、手机底部 Tab。数据数组占位待填，渲染函数不含主题文案
 
 **Tab 结构**（默认 6 Tab，含卡口下钻）：
-- **6 Tab（默认）**：概览 / 产业链 / 公司速查 / 时间轴 / 风险与逻辑 / 🎯 卡口下钻——骨架默认含全部 6 Tab，按 `references/data-schema.md` 第 10-15 节填 SERENITY_TREE / DEEP_CHOKES / CHOKE_PURGE / CONFIDENCE / SERENITY_DEMUR
-- **5 Tab（极少用，需用户明确说"不要 serenity"）**：删除 nav 里 `<div class="tab serenity">`、删除 `PANELS.serenity`、删除 `renderSerenity` 函数
+- **6 Tab（默认）**：概览 / 产业链 / 公司速查 / 时间轴 / 风险与逻辑 / 🎯 卡口下钻——骨架默认含全部 6 Tab，按 `references/data-schema.md` 第 9b-15 节填 SERENITY_HERO / SERENITY_TREE / SERENITY_QA / DEEP_CHOKES / CHOKE_PURGE / CONFIDENCE / SERENITY_DEMUR
+- **5 Tab（极少用，需用户明确说"不要 serenity"）**：删除 nav 里 `<button class="tab serenity" ...>`、删除 `PANELS.serenity`、删除 `renderSerenity` 函数
 
 **Footer 注明数据源链路**：骨架已内置 `基于 Kimi CLI 提炼的 {{N_SYNTHESIS}} 份合成报告 · {{N_COMPANIES}} 家行情来自腾讯财经 · 单文件零依赖 · 数据截止 {{SNAPSHOT_DATE}}`，把占位符替换即可。
 
@@ -289,7 +289,7 @@ start '' 'xxx看板.html'
 |-----------|----------|
 | 写 OVERVIEW / CHAIN / COMPANIES / SCORES 等数据数组 | `references/data-schema.md` |
 | 写 `_fetch.py` 拉腾讯行情 + K 线 | `references/tencent-fields.md` |
-| 选主题色、做 serenity 紫色 Tab 配色 | `references/css-themes.md` |
+| 选主题色（2.0 只换 `--accent`） | `references/css-themes.md` |
 | 抄看板 HTML/CSS/JS 骨架 | `references/dashboard-skeleton.html`（已通过 node --check） |
 | 跑 Kimi 6 轮合成报告 | `references/prompts/p1-p6.txt` + `prompts/README.md` |
 | 注入 serenity 方法论给 Kimi | `references/serenity-methodology.md` |
@@ -313,7 +313,7 @@ start '' 'xxx看板.html'
 | **E** | 多代际对比 | `GENERATIONS`（来自 01_成本结构） | 产业链 Tab 顶部 H100→Rubin→Feynman |
 | **F** | 风险升级 + bear case | `RISKS` 加 `lvl:'b'` 紫色卡片 + `src` 字段 | 风险 Tab 平衡多空，物理隔离非研报观点 |
 | **G** | 公司速查排序下拉 | 默认/星级/20日涨幅/动态PE/距52周高/市值/**ROE** | 公司速查 Tab 工具栏 |
-| **H** | **🎯 serenity 卡口下钻** | `SERENITY_TREE / DEEP_CHOKES / CHOKE_PURGE / CONFIDENCE / SERENITY_DEMUR` | **默认启用**第 6 Tab，与 04 白皮书"全链路视角"对照 |
+| **H** | **🎯 serenity 卡口下钻** | `SERENITY_HERO / SERENITY_TREE / SERENITY_QA / DEEP_CHOKES / CHOKE_PURGE / CONFIDENCE / SERENITY_DEMUR` | **默认启用**第 6 Tab，与 04 白皮书"全链路视角"对照 |
 | **I** | **🔄 公司速查刷新行情** | 浏览器 fetch 腾讯接口 → 更新 price/chg/pe/chg5d/chg20d/pos52w | **默认启用**公司速查 Tab toolbar 按钮 |
 
 每个扩展的字段定义详见 **`references/data-schema.md`**；对应 CSS 类详见 **`references/css-themes.md`**；HTML/JS 实现已写入骨架。
@@ -331,9 +331,9 @@ start '' 'xxx看板.html'
    - **"没人看见"维度交叉校验**：用估值数据辅助——PE 89 倍/距 52 周高 -8% 严格不算"没人看见"，PE 5 倍/分位低 才算
    - **必须有"04 vs 05 范式对照"段落**：04 选整机+下游、05 选上游+材料的对比是核心价值
 
-3. **渲染独立 "🎯 卡口下钻" Tab**：骨架已含全部 CSS + renderSerenity + Tab nav，按 `references/data-schema.md` 第 10-15 节填 `SERENITY_TREE / DEEP_CHOKES / CHOKE_PURGE / CONFIDENCE / SERENITY_DEMUR`。
+3. **渲染独立 "🎯 卡口下钻" Tab**：骨架已含全部 CSS + renderSerenity + Tab nav，按 `references/data-schema.md` 第 9b-15 节填 `SERENITY_HERO / SERENITY_TREE / SERENITY_QA / DEEP_CHOKES / CHOKE_PURGE / CONFIDENCE / SERENITY_DEMUR`。
 
-4. **CSS 紫色配色**：默认主题（蓝/绿/橙）下用 `--purple` 紫色 Tab；机器人主题（紫橙）下要避撞色，详见 `references/css-themes.md`"主题 4：serenity 紫色叠加"。
+4. **CSS 紫色配色**：骨架 2.0 已内置卡口紫（`--purple`，暗 / 亮两套），任何主题都不用再配；只要 `--accent` 不选紫色系即可（见 `references/css-themes.md`）。
 
 5. **公司卡片标记**：COMPANIES 数组里给最深卡口候选打 `tags:['..., '🎯 最深卡口']`（含 🎯 字符的 tag 自动套 `.tag.choke` 紫色），公司速查 Tab 也能识别这是 serenity 视角的核心标的。
 
@@ -371,6 +371,7 @@ start '' 'xxx看板.html'
 ## 反模式（不要做）
 
 - ❌ **跳过 Kimi 提炼直接让 Explore 读原始研报**：除非用户明确说"快速版/不要 Kimi"，默认走两阶段流程
+- ❌ **把主题文案写进 render 函数**：骨架曾在 renderOverview/renderChain/renderRisk/renderSerenity 里硬编码 SST 内容，导致新主题看板残留 SST 文字、只能整段替换函数。现在所有标题/口径/国产化率卡/策略归纳/serenity 导语都走 OVERVIEW 可选字段、CHAIN_META、RISK_META、SERENITY_HERO、SERENITY_QA；缺什么就补数据字段，**不要在生成时 swap 渲染函数**
 - ❌ **基于上次的看板做 patch 加新字段**：`replace` 的 anchor 文案稍微不同就静默失败，引用的变量没定义但 `--check` 通过，浏览器打开 Tab 空白。**永远从 skeleton 重生成**——一个 `_make.py` 把全部数据数组+占位符一次注入，不要分多步打补丁
 - ❌ **`node --check` 后就以为 OK**：`--check` 不查 ReferenceError；`${someVar}` 模板里引用未定义变量它不报。**必须用 `node -e "eval(全部 JS); renderCompanies()"` 实际跑一遍渲染函数**
 - ❌ **绕过 `kimi_run.py` 直接调 kimi**：Windows GBK 编码会因 `↔` 等字符崩溃
